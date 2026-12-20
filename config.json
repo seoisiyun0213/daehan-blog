@@ -1,25 +1,20 @@
 {
-  "version": "2026.12.20-6",
-  "updatedAt": "2026-12-20T19:23:30+09:00",
+  "version": "2026.12.20-7",
+  "updatedAt": "2026-12-20T19:26:00+09:00",
   "models": {
-    "gemini": [
-      {
-        "value": "gemini-3.5-flash-lite",
-        "label": "gemini-3.5-flash-lite (권장 · 빠름 · 2.5 Flash 공식 대체)"
-      },
-      {
-        "value": "gemini-3.8-flash",
-        "label": "gemini-3.8-flash (최신 Flash · 고품질)"
-      },
-      {
-        "value": "gemini-3.6-flash",
-        "label": "gemini-3.6-flash (안정 Flash)"
-      },
-      {
-        "value": "gemini-helium",
-        "label": "gemini-helium (최신 플래그십)"
-      }
-    ],
+    "gemini": {
+      "default": "gemini-helium",
+      "defaultModel": "gemini-helium",
+      "options": [
+        "gemini-helium",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite"
+      ]
+    },
     "openai": [
       {
         "value": "gpt-6.1-terra",
@@ -58,7 +53,7 @@
     ]
   },
   "defaultModels": {
-    "gemini": "gemini-3.6-flash",
+    "gemini": "gemini-helium",
     "openai": "gpt-6.1-terra",
     "anthropic": "claude-sonnet-5-5"
   },
