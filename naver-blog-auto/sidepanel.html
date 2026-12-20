@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>블로그 딸깍 메이커 — 대한승강기</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img class="brand-logo" src="icons/icon48.png" alt="" width="34" height="34">
+      <div class="brand-text">
+        <h1>블로그 딸깍 메이커</h1>
+        <p>대한승강기 블로그 AI 글쓰기 도우미</p>
+      </div>
+      <span class="brand-badge" title="대한승강기 블로그(elevator119_) 문체와 구성을 기본값으로 내장">대한승강기 기본값</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="기능 탭">
+      <button class="tab-btn active" type="button" data-tab="write" role="tab" aria-selected="true">글쓰기</button>
+      <button class="tab-btn" type="button" data-tab="result" role="tab" aria-selected="false">결과 · 편집</button>
+      <button class="tab-btn" type="button" data-tab="settings" role="tab" aria-selected="false">설정 · 프리셋</button>
+    </nav>
+  </header>
+
+  <section class="status-bar" aria-live="polite">
+    <span class="status-dot status-checking" id="statusDot"></span>
+    <span class="status-text" id="statusText">연결 확인 중…</span>
+    <button class="icon-btn" type="button" id="btnRefreshStatus" title="연결 상태 새로고침" aria-label="연결 상태 새로고침">↻</button>
+    <button class="ghost-btn small" type="button" id="btnOpenWrite" title="로그인된 내 블로그의 글쓰기 창을 엽니다">글쓰기 창 열기</button>
+  </section>
+
+  <main class="app-main">
+
+    <!-- ======================= 글쓰기 탭 ======================= -->
+    <section class="tab-panel active" id="tab-write" role="tabpanel">
+      <div class="card">
+        <div class="field">
+          <label class="field-label" for="topicInput">주제 / 핵심 키워드 <span class="optional">권장</span></label>
+          <input type="text" id="topicInput" class="text-input" placeholder="예: 강서구 빌라 엘리베이터 비상통화장치 교체" autocomplete="off">
+          <p class="field-help">짧은 주제 한 줄만 입력해도 대한승강기 스타일로 완성해요. 메모나 사진만 있어도 생성됩니다.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="notesInput">참고 메모 / 꼭 넣을 내용 <span class="optional">선택</span></label>
+          <textarea id="notesInput" class="text-input" rows="3" placeholder="현장 지역·건물 유형, 증상, 사용 부품, 견적/비용 절감, 작업 과정, 안내할 내용 등을 자유롭게 적어 주세요."></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="toneSelect">말투</label>
+            <select id="toneSelect" class="select-input"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="lengthSelect">글 길이</label>
+            <select id="lengthSelect" class="select-input"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">서식 옵션</span>
+          <div class="checkbox-grid">
+            <label class="checkbox"><input type="checkbox" id="optSubheadings" checked><span>소제목 포함</span></label>
+            <label class="checkbox"><input type="checkbox" id="optShortParagraphs" checked><span>모바일용 짧은 문단</span></label>
+            <label class="checkbox"><input type="checkbox" id="optHashtags" checked><span>해시태그 추천</span></label>
+            <label class="checkbox"><input type="checkbox" id="optClosing" checked><span>맺음말/인사말 자동 추가</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">내 사진 첨부 &amp; 시각 분석</h2>
+            <p class="section-desc">긴 변 1024px로 자동 축소해 AI가 사진 내용을 읽고 글에 반영해요. 사진은 AI 제공자 API로만 전송됩니다.</p>
+          </div>
+          <span class="count-pill" id="photoCount">0/20</span>
+        </div>
+
+        <div class="dropzone" id="photoDropzone" tabindex="0" role="button" aria-label="사진 추가 (클릭하거나 여기로 끌어다 놓기)">
+          <div class="dropzone-icon">🖼</div>
+          <div class="dropzone-text">
+            <strong>사진을 끌어다 놓거나 클릭해서 선택</strong>
+            <span>최대 20장 · JPG/PNG/WEBP · 순서대로 [사진 1]~[사진 N] 위치에 배치돼요</span>
+          </div>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
+
+        <p class="field-help photo-note">사진이 많을수록 요청 용량과 API 비용이 커질 수 있어요. OpenAI는 한 요청에 사진이 너무 많으면 제한될 수 있으니, 사진이 많은 현장 후기는 Gemini를 권장합니다.</p>
+
+        <div class="photo-empty" id="photoEmpty">아직 첨부한 사진이 없어요.</div>
+        <div class="photo-list" id="photoList"></div>
+      </div>
+
+      <div id="generateError" class="alert error hidden" role="alert">
+        <span id="generateErrorText"></span>
+        <button type="button" id="btnErrorGoSettings" class="link-btn hidden">설정으로 이동 →</button>
+      </div>
+
+      <label class="auto-inject-box" for="autoInjectToggle">
+        <input type="checkbox" id="autoInjectToggle">
+        <span class="auto-inject-text">
+          <strong>생성 후 네이버 블로그 에디터에 바로 자동 입력</strong>
+          <small id="autoInjectHint">글쓰기 화면이 연결되어 있으면 자동으로 켜져요. 기존 글이 있으면 덮어쓰기 전에 꼭 확인하며, 발행(게시) 버튼은 절대 누르지 않습니다.</small>
+        </span>
+      </label>
+
+      <button type="button" id="btnGenerate" class="primary-btn big">
+        <span class="btn-emoji">✨</span> AI 초안 생성
+      </button>
+    </section>
+
+    <!-- ======================= 결과 · 편집 탭 ======================= -->
+    <section class="tab-panel" id="tab-result" role="tabpanel">
+      <div class="empty-state" id="resultEmpty">
+        <div class="empty-icon">📝</div>
+        <p><strong>아직 생성된 초안이 없어요.</strong></p>
+        <p>[글쓰기] 탭에서 주제·메모·사진을 넣고 <em>AI 초안 생성</em>을 눌러 주세요.</p>
+      </div>
+
+      <div id="resultEditor" class="hidden">
+        <div class="card thumbnail-card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title small">🏷️ 썸네일 이미지 문구</h2>
+              <p class="section-desc">대표 이미지(썸네일)에 크게 얹는 4줄 문구입니다. 아래에서 자유롭게 고치면 미리보기에 바로 반영되고, 복사해서 캔바·미리캔버스 등에 붙여넣을 수 있어요.</p>
+            </div>
+          </div>
+          <div class="thumb-preview" id="thumbPreview" aria-label="썸네일 이미지 문구 미리보기">
+            <div class="thumb-badge" id="thumbPrevBadge">강서구 빌라 현장후기</div>
+            <div class="thumb-line1" id="thumbPrevLine1">비상통화장치 불량</div>
+            <div class="thumb-line2" id="thumbPrevLine2">/ KC인증 신품 교체!</div>
+            <div class="thumb-footer" id="thumbPrevFooter">작동·통화 테스트 완료 | 대한승강기</div>
+          </div>
+          <div class="thumb-inputs">
+            <div class="thumb-input-row">
+              <label class="thumb-input-label" for="thumbBadge">배지</label>
+              <input type="text" id="thumbBadge" class="text-input" placeholder="예: 강서구 빌라 현장후기" autocomplete="off">
+            </div>
+            <div class="thumb-input-row">
+              <label class="thumb-input-label" for="thumbLine1">메인 문구 1</label>
+              <input type="text" id="thumbLine1" class="text-input" placeholder="예: 비상통화장치 불량" autocomplete="off">
+            </div>
+            <div class="thumb-input-row">
+              <label class="thumb-input-label" for="thumbLine2">메인 문구 2</label>
+              <input type="text" id="thumbLine2" class="text-input" placeholder="예: / KC인증 신품 교체!" autocomplete="off">
+            </div>
+            <div class="thumb-input-row">
+              <label class="thumb-input-label" for="thumbFooter">하단 바</label>
+              <input type="text" id="thumbFooter" class="text-input" placeholder="예: 작동·통화 테스트 완료 | 대한승강기" autocomplete="off">
+            </div>
+          </div>
+          <div class="thumb-actions">
+            <button type="button" class="chip-btn" id="btnCopyThumb">썸네일 문구 복사</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <div class="label-row">
+              <label class="field-label" for="titleInput">제목</label>
+              <span class="char-count" id="titleCount">0자</span>
+            </div>
+            <input type="text" id="titleInput" class="text-input" placeholder="블로그 제목" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label class="field-label" for="bodyInput">본문</label>
+              <span class="char-count" id="bodyCount">0자</span>
+            </div>
+            <textarea id="bodyInput" class="text-input body-textarea" rows="14" placeholder="본문"></textarea>
+            <p class="field-help">줄 시작에 <code>## 소제목</code>을 쓰면 소제목으로 변환되고, <code>[사진 1]</code> 마커는 사진 넣을 자리로 표시됩니다. 본문 속 전화번호·URL은 붙여넣을 때 클릭되는 링크로 바뀌고, 맺음말 아래에는 마무리 배너 이미지가 자동으로 붙어요.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="tagsInput">추천 해시태그</label>
+            <textarea id="tagsInput" class="text-input tags-textarea" rows="2" placeholder="#대한승강기 #승강기유지보수 ..."></textarea>
+          </div>
+        </div>
+
+        <div class="card preview-card">
+          <h2 class="section-title small">미리보기</h2>
+          <div class="body-preview" id="bodyPreview"></div>
+        </div>
+
+        <div class="card closing-card">
+          <h2 class="section-title small">🖼️ 마무리 배너 · 링크</h2>
+          <p class="section-desc">맺음말 아래에 자동으로 들어가는 대한승강기 실제 마무리 배너 이미지와 연락처 링크입니다. [본문 복사(서식 포함)]와 [네이버 블로그에 자동 입력]에 함께 포함돼요. 이미지가 빠지는 곳에는 아래 [배너 이미지 복사]로 복사해 에디터에서 Ctrl+V(맥은 ⌘V)로 붙여넣으면 됩니다.</p>
+          <div class="closing-preview">
+            <a id="closingBannerLink" href="https://open.kakao.com/o/gqzkUpfi" target="_blank" rel="noopener noreferrer" title="카카오톡 오픈채팅 상담 열기">
+              <img id="closingBannerImg" src="assets/closing_banner.jpg" alt="대한승강기 유지관리 업체 변경 상담 환영 02-2039-2443">
+            </a>
+          </div>
+          <ul class="closing-links">
+            <li><a id="closingPhoneLink" href="tel:02-2039-2443">📞 대표번호 02-2039-2443</a></li>
+            <li><a id="closingKakaoLink" href="https://open.kakao.com/o/gqzkUpfi" target="_blank" rel="noopener noreferrer">💬 카카오톡 오픈채팅 상담</a></li>
+            <li><a id="closingYoutubeLink" href="https://youtube.com/@대한엘리베이터" target="_blank" rel="noopener noreferrer">▶️ 대한엘리베이터 유튜브</a></li>
+          </ul>
+          <div class="closing-actions">
+            <button type="button" class="chip-btn" id="btnCopyBannerImg">배너 이미지 복사</button>
+            <button type="button" class="chip-btn" id="btnCopyClosingLinks">마무리 링크 복사</button>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="chip-btn" id="btnCopyTitle">제목 복사</button>
+          <button type="button" class="chip-btn" id="btnCopyBody">본문 복사(서식 포함)</button>
+          <button type="button" class="chip-btn" id="btnCopyTags">태그 복사</button>
+          <button type="button" class="chip-btn" id="btnRegenerate">↻ 초안 다시 생성</button>
+        </div>
+
+        <div id="overwriteConfirm" class="confirm-box hidden" role="alertdialog" aria-label="기존 내용 덮어쓰기 확인">
+          <h3 class="confirm-title">⚠️ 기존 내용이 있는 글입니다</h3>
+          <div class="existing-preview" id="existingPreview"></div>
+          <p class="confirm-warning">덮어쓰면 지금 에디터에 있는 제목·본문(사진 등 요소 포함)이 지워집니다. 되돌릴 수 없어요.</p>
+          <div class="confirm-actions">
+            <button type="button" class="danger-btn" id="btnConfirmOverwrite">덮어쓰기</button>
+            <button type="button" class="ghost-btn" id="btnCancelOverwrite">취소</button>
+          </div>
+        </div>
+
+        <div id="injectStatus" class="alert hidden" role="status"></div>
+
+        <button type="button" id="btnInject" class="primary-btn big">
+          <span class="btn-emoji">⬇️</span> <span id="btnInjectLabel">네이버 블로그에 자동 입력</span>
+        </button>
+
+        <p class="safety-note">
+          🛡️ <strong>자동 발행 없음</strong> — 이 확장 프로그램은 발행·저장 버튼을 절대 누르지 않습니다.
+          입력된 내용을 에디터에서 직접 확인한 뒤, 사진을 [사진 N] 위치에 넣고 발행 버튼을 눌러 주세요.
+        </p>
+      </div>
+    </section>
+
+    <!-- ======================= 설정 · 프리셋 탭 ======================= -->
+    <section class="tab-panel" id="tab-settings" role="tabpanel">
+      <div class="card">
+        <h2 class="section-title">AI 제공자 설정</h2>
+
+        <div class="field">
+          <label class="field-label" for="providerSelect">AI 제공자</label>
+          <select id="providerSelect" class="select-input"></select>
+          <p class="field-help">Gemini는 Google 계정만 있으면 무료 티어로 바로 시작할 수 있어요.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="modelSelect">모델</label>
+          <select id="modelSelect" class="select-input"></select>
+          <div id="customModelWrap" class="hidden">
+            <input type="text" id="customModelInput" class="text-input" placeholder="사용할 모델 이름을 직접 입력 (예: gemini-3.5-flash-lite)" autocomplete="off">
+          </div>
+          <p class="field-help">모델 이름이 바뀌어도 <strong>직접 입력…</strong>을 선택해 새 모델 이름을 넣으면 계속 사용할 수 있어요.</p>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label class="field-label" for="apiKeyInput">API 키</label>
+            <a id="getKeyLink" class="inline-link" href="#" target="_blank" rel="noopener noreferrer">API 키 발급 페이지 열기 ↗</a>
+          </div>
+          <div class="key-row">
+            <input type="password" id="apiKeyInput" class="text-input" placeholder="여기에 API 키를 붙여넣으세요" autocomplete="off" spellcheck="false">
+            <button type="button" class="icon-btn" id="btnToggleKey" title="API 키 보기/숨기기" aria-label="API 키 보기 또는 숨기기">👁</button>
+          </div>
+          <div class="key-actions">
+            <button type="button" class="ghost-btn small" id="btnSaveKey">API 키 저장</button>
+            <span class="save-status" id="keySaveStatus"></span>
+          </div>
+          <p class="field-help">🔒 API 키는 이 브라우저의 확장 프로그램 저장소(<code>chrome.storage.local</code>)에만 저장되며, 선택한 AI 제공자 서버로만 전송됩니다.</p>
+        </div>
+
+        <button type="button" class="secondary-btn" id="btnTestApi">API 연결 테스트</button>
+        <div id="testResult" class="alert hidden" role="status"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">🔄 원격 자동 업데이트 (선택)</h2>
+        <p class="section-desc">GitHub(gist/raw)에 올려 둔 JSON 설정으로 모델 목록·기본 모델·프롬프트 추가 지침·고정 맺음말·고정 해시태그·참고 글 예시·마무리 배너 URL을 다시 설치하지 않고 갱신할 수 있어요. API 키·블로그 아이디·사용자가 직접 바꾼 프리셋은 덮어쓰지 않습니다.</p>
+        <div class="field">
+          <label class="field-label" for="remoteConfigUrlInput">원격 자동 업데이트 URL (선택)</label>
+          <input type="url" id="remoteConfigUrlInput" class="text-input" placeholder="https://raw.githubusercontent.com/.../naver-blog-auto-config.json" autocomplete="off" spellcheck="false">
+          <p class="field-help">비워 두면 내장 기본값(실제 글 50편·2026년 12월 모델·썸네일 문구·마무리 배너)만으로 100% 오프라인 동작합니다. 기본값은 대한승강기 공개 설정 주소(<code>raw.githubusercontent.com/seoisiyun0213/daehan-blog-ext-config/main/config.json</code>)이며, 아직 파일이 없거나 오프라인이어도 오류 없이 조용히 내장 기본값을 사용합니다. 지원 주소: <code>raw.githubusercontent.com</code>, <code>gist.githubusercontent.com</code> · 패널을 열 때마다 6초 제한으로 조용히 한 번 확인합니다.</p>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="ghost-btn small" id="btnRemoteSync">지금 동기화</button>
+        </div>
+        <div class="save-status" id="remoteConfigStatus"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">프리셋 (대한승강기 기본값 내장)</h2>
+            <p class="section-desc">자주 쓰는 기본 말투·길이·고정 맺음말·고정 해시태그·참고 글 예시를 저장해 두고 불러올 수 있어요. 모든 항목은 자유롭게 수정할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="presetToneSelect">기본 말투</label>
+            <select id="presetToneSelect" class="select-input"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="presetLengthSelect">기본 글 길이</label>
+            <select id="presetLengthSelect" class="select-input"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="presetSignature">고정 맺음말 / 서명</label>
+          <textarea id="presetSignature" class="text-input" rows="7" spellcheck="false"></textarea>
+          <p class="field-help">글 끝에 붙는 맺음말 블록입니다. 첫 줄의 <code>[증상/교체 비용]</code> 부분만 글 내용에 맞게 바뀌고, 그 아래 인사말·연락처·카톡·유튜브 안내는 그대로 유지됩니다. '맺음말/인사말 자동 추가'를 체크했을 때 적용돼요.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="presetHashtags">고정 해시태그</label>
+          <textarea id="presetHashtags" class="text-input tags-textarea" rows="3" spellcheck="false"></textarea>
+          <p class="field-help">항상 앞에 붙는 해시태그입니다. '해시태그 추천'을 체크하면 AI가 현장 맞춤 태그 5~14개를 뒤에 추가합니다 (네이버 최대 30개에 맞춰 자동 정리).</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="presetSamples">참고 글 스타일 예시 (few-shot)</label>
+          <textarea id="presetSamples" class="text-input samples-textarea" rows="9" spellcheck="false"></textarea>
+          <p class="field-help">AI가 문체·구성·표현을 참고하는 대한승강기 실제 블로그 글 전체 50편의 제목·요약입니다. 지금까지 쓴 글의 좋은 예시를 여기에 추가·수정하면 그 스타일을 더 닮게 써요.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="blogIdInput">내 블로그 아이디 <span class="optional">선택</span></label>
+          <input type="text" id="blogIdInput" class="text-input" placeholder="elevator119_" autocomplete="off" spellcheck="false">
+          <p class="field-help">[글쓰기 창 열기] 버튼이 <code>blog.naver.com/PostWriteForm.naver?blogId=아이디</code> 주소를 바로 엽니다. 비워두면 로그인된 내 블로그 글쓰기 창으로 이동합니다.</p>
+        </div>
+
+        <div class="preset-actions">
+          <button type="button" class="primary-btn small" id="btnSavePreset">프리셋 저장</button>
+          <button type="button" class="ghost-btn small" id="btnLoadPreset">불러오기</button>
+          <button type="button" class="ghost-btn small" id="btnResetPreset">대한승강기 기본값으로</button>
+        </div>
+        <div class="save-status" id="presetStatus"></div>
+      </div>
+
+      <p class="safety-note">
+        🛡️ <strong>안전 안내</strong> — 이 확장 프로그램은 자동 발행/저장을 하지 않으며, 기존 글이 있는 에디터에는 덮어쓰기 전에 확인을 받습니다.
+        API 키·설정·프리셋은 이 브라우저에만 저장됩니다.
+      </p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="ai.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
